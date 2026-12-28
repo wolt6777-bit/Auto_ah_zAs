@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.minecraft.client.KeyMapping;
@@ -36,10 +38,14 @@ public final class AutoAhClient implements ClientModInitializer {
 			bot.tick(client);
 		});
 
-		// bind start/stop działa też, gdy otwarte jest okno rynku
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+				Identifier.fromNamespaceAndPath("auto_ah_zas", "status"), (g, delta) -> bot.renderHud(g));
+
+		// ESC, klawisz eq i bind start/stop zatrzymują bota także przy otwartym oknie
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
-				ScreenKeyboardEvents.afterKeyPress(screen).register((current, event) -> {
-					if (bot.running() && toggle.matches(event)) {
+				ScreenKeyboardEvents.beforeKeyPress(screen).register((current, event) -> {
+					if (bot.running() && (event.key() == GLFW.GLFW_KEY_ESCAPE || toggle.matches(event)
+							|| client.options.keyInventory.matches(event))) {
 						bot.stop(client, "wyłączony");
 					}
 				}));
