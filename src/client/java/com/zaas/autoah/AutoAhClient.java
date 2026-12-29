@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 public final class AutoAhClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		License.load();
 		AutoAhConfig config = AutoAhConfig.load();
 		Bot bot = new Bot(config);
 
@@ -27,13 +28,21 @@ public final class AutoAhClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (toggle.consumeClick()) {
-				bot.toggle(client);
+				if (License.valid() || bot.running()) {
+					bot.toggle(client);
+				} else if (client.player != null && client.screen == null) {
+					client.setScreen(new LicenseScreen());
+				}
 			}
 			while (gui.consumeClick()) {
 				if (client.player != null && client.screen == null && altDown(client)) {
 					bot.stop(client, "wyłączony na czas edycji listy");
-					client.setScreen(new ListScreen(config));
+					client.setScreen(License.valid() ? new ListScreen(config) : new LicenseScreen());
 				}
+			}
+			License.tick(client);
+			if (bot.running() && !License.valid()) {
+				bot.stop(client, "licencja wyłączona");
 			}
 			bot.tick(client);
 		});
